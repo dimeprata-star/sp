@@ -1,0 +1,212 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistência Técnica Cloud</title>
+    <style>
+        :root {
+            --primary: #021c36;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #021c36;
+            --card-bg: #4b5563; 
+            --input-bg: #ffffff;
+            --text-main: #ffffff;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--bg); 
+            margin: 0; 
+            padding: 10px; 
+            display: flex; 
+            justify-content: center; 
+            min-height: 100vh;
+        }
+
+        .container { 
+            width: 100%; 
+            max-width: 480px; 
+            background: var(--card-bg); 
+            padding: 20px; 
+            border-radius: 15px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); 
+            position: relative;
+            margin-bottom: 40px;
+        }
+
+        .db-status {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 11px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0,0,0,0.4);
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.2s;
+        }
+        .db-status:hover { background: rgba(0,0,0,0.6); transform: scale(1.05); }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--danger);
+            box-shadow: 0 0 5px var(--danger);
+        }
+        .status-dot.online { background: var(--success); box-shadow: 0 0 5px var(--success); }
+        .status-dot.warning { background: var(--warning); box-shadow: 0 0 5px var(--warning); }
+
+        #debug-panel {
+            display: none;
+            background: #000;
+            color: #00ff00;
+            font-family: 'Consolas', monospace;
+            padding: 12px;
+            font-size: 11px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #444;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        #modal-zoom { 
+            display: none; 
+            position: fixed; 
+            z-index: 9999; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0,0,0,0.95); 
+            justify-content: center; 
+            align-items: center; 
+            cursor: zoom-out; 
+        }
+        #modal-zoom img { max-width: 95%; max-height: 95%; border-radius: 8px; }
+        .close-zoom { position: absolute; top: 20px; right: 25px; color: white; font-size: 40px; cursor: pointer; }
+
+        .tabs { display: flex; gap: 8px; margin-bottom: 25px; background: rgba(0,0,0,0.2); padding: 6px; border-radius: 12px; }
+        .tab-btn { flex: 1; padding: 12px 5px; border: none; border-radius: 8px; cursor: pointer; background: none; font-weight: bold; color: #ccc; font-size: 13px; transition: 0.2s; }
+        .tab-btn.active { background: #fff; color: var(--primary); }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; color: #fff; }
+        input, textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 14px; background: var(--input-bg); }
+        textarea { height: 100px; resize: vertical; border-left: 6px solid var(--danger); }
+        
+        .btn-main { width: 100%; padding: 16px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 15px; cursor: pointer; margin-top: 10px; transition: 0.2s; }
+        .btn-main:active { transform: scale(0.98); }
+        .btn-main:disabled { opacity: 0.5; }
+
+        .main-title { text-align: center; margin: 0 0 20px 0; color: white; font-size: 26px; }
+
+        .item-celular { background: #1e293b; color: white; padding: 18px; border-radius: 15px; margin-top: 15px; display: flex; flex-direction: column; gap: 12px; border: 1px solid rgba(255,255,255,0.05); }
+        .item-header { display: flex; align-items: center; gap: 15px; }
+        .foto-preview { width: 80px; height: 80px; border-radius: 10px; object-fit: cover; background: #fff; cursor: zoom-in; }
+        .info { flex-grow: 1; line-height: 1.4; }
+        .defeito-box { background: var(--warning); color: #000; font-size: 13px; padding: 10px; border-radius: 8px; border-left: 5px solid #000; font-weight: 500; }
+        .actions-btns { display: flex; gap: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; }
+        .actions-btns button { flex: 1; padding: 10px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
+        .btn-print { background: #f8fafc; color: #000; }
+
+        #preview-container { margin-top: 15px; display: none; text-align: center; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px; }
+        #foto-atual-display { width: 140px; height: 140px; object-fit: cover; border-radius: 12px; border: 3px solid #fff; margin-bottom: 12px; }
+        .btn-delete-photo { background: var(--danger); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+
+        @media print {
+            body { background: white !important; }
+            .container { box-shadow: none; width: 100%; max-width: none; background: white !important; padding: 0; }
+            .tabs, .btn-main, hr, #busca, .actions-btns, .form-group, h2, #config, #cadastro, #defeitos, .btn-delete-photo, #modal-zoom, .db-status, #debug-panel { display: none !important; }
+            .item-celular { display: none !important; }
+            .item-celular.printing { display: flex !important; background: white !important; color: black !important; border: 2px solid #000; padding: 20px; border-radius: 0; }
+        }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+
+<div id="modal-zoom">
+    <span class="close-zoom">&times;</span>
+    <img id="img-zoom" src="" alt="Imagem Zoom">
+</div>
+
+<div class="container">
+    <div class="db-status" id="db-status-trigger" title="Clique para detalhes técnicos">
+        <div id="status-dot" class="status-dot"></div>
+        <span id="status-text">Conectando...</span>
+    </div>
+
+    <div id="debug-panel"></div>
+
+    <h2 class="main-title">🔧 Assistência PRO Cloud</h2>
+
+    <div class="tabs">
+        <button id="btn-tab-cadastro" class="tab-btn active">1. CLIENTE</button>
+        <button id="btn-tab-defeitos" class="tab-btn">2. SERVIÇO</button>
+        <button id="btn-tab-config" class="tab-btn">⚙️</button>
+    </div>
+
+    <div id="cadastro" class="tab-content active">
+        <div class="form-group">
+            <label>Nº da Ordem (Gerado)</label>
+            <input type="text" id="codigo" readonly placeholder="Calculando..." style="background: #e2e8f0; font-weight: bold; color: #1e293b;">
+        </div>
+        <div class="form-group"><label>Nome do Cliente</label><input type="text" id="proprietario" placeholder="Digite o nome completo"></div>
+        <div class="form-group"><label>Data de Entrada</label><input type="date" id="data"></div>
+        <div class="form-group"><label>Telefone de Contato</label><input type="tel" id="contato" placeholder="(00) 00000-0000"></div>
+        <div class="form-group"><label>Aparelho / Modelo</label><input type="text" id="modelo" placeholder="Ex: Samsung S23"></div>
+        <div class="form-group"><label>Orçamento (R$)</label><input type="number" id="valor" step="0.01"></div>
+        <div class="form-group">
+            <label>Foto do Aparelho</label>
+            <input type="file" id="foto" accept="image/*" capture="environment">
+            <div id="preview-container">
+                <img id="foto-atual-display" src="" alt="Preview">
+                <button type="button" class="btn-delete-photo" id="btn-remover-foto">EXCLUIR FOTO</button>
+            </div>
+        </div>
+        <button class="btn-main" id="btn-salvar-cadastro">SALVAR NA NUVEM</button>
+    </div>
+
+    <div id="defeitos" class="tab-content">
+        <div class="form-group">
+            <label>Descrição do Problema</label>
+            <textarea id="campoDefeitos" placeholder="Relato do cliente..."></textarea>
+        </div>
+        <button class="btn-main" id="btn-salvar-defeitos">SALVAR NA NUVEM</button>
+    </div>
+
+    <div id="config" class="tab-content">
+        <div class="form-group">
+            <button class="btn-main" style="background:#64748b" id="btn-exportar">BAIXAR BACKUP LOCAL (.JSON)</button>
+        </div>
+    </div>
+
+    <hr style="margin: 30px 0; border: none; border-top: 1px solid rgba(255,255,255,0.15);">
+    
+    <div style="position: sticky; top: 0; background: var(--card-bg); z-index: 10; padding-bottom: 5px;">
+        <input type="text" id="busca" placeholder="🔍 Filtrar por Nome, Modelo ou OS..." autocomplete="off">
+    </div>
+    
+    <div id="listaCelulares"></div>
+</div>
+
+<script type="module" src="index.tsx"></script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
